@@ -63,6 +63,9 @@ for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['chro
     await page.goto(site.url + '/');
     const src = await page.evaluate(() => { const a = document.querySelector('a.source'); const r = a.getBoundingClientRect(); const col = document.querySelector('.intro').getBoundingClientRect(); const h = document.querySelector('h1').getBoundingClientRect(); return { href: a.href, w: r.width, fromColumnRight: Math.abs(col.right - r.right), sameRowAsTitle: r.top < h.bottom && r.bottom > h.top }; });
     if (src.href === 'https://github.com/gregsadetsky/webbae' && src.w >= 20 && src.fromColumnRight < 2 && src.sameRowAsTitle) console.log('  ok   front page: source link on the title row, at the right edge of the column'); else fail(`front page source link: ${JSON.stringify(src)}`);
+    // the size stated on the page is the real size of the engine plus the bank
+    const size = await page.evaluate(async () => { const len = async (u) => (await (await fetch(u)).arrayBuffer()).byteLength; return { stated: Number((/(\d+) kB all in all/.exec(document.querySelector('.intro').textContent) || [])[1]), actual: Math.round((await len('v1/assets/bae.wasm') + await len('v1/assets/minibae-nokia-3510.hsb')) / 1000) }; });
+    if (size.stated === size.actual) console.log(`  ok   front page: stated size ${size.stated} kB matches the files`); else fail(`front page size: says ${size.stated} kB, files are ${size.actual} kB`);
     const shown = await page.textContent('#code');
     await page.click('#play');
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Stop', null, { timeout: 15000 }).catch(() => {});
