@@ -61,8 +61,8 @@ for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['chro
     }
     // front page: the example shown is the example that runs
     await page.goto(site.url + '/');
-    const src = await page.evaluate(() => { const a = document.querySelector('a.source'); const r = a.getBoundingClientRect(); return { href: a.href, right: innerWidth - r.right, top: r.top, w: r.width }; });
-    if (src.href === 'https://github.com/gregsadetsky/webbae' && src.w >= 20 && src.right < 40 && src.top < 40) console.log('  ok   front page: source link at the top right'); else fail(`front page source link: ${JSON.stringify(src)}`);
+    const src = await page.evaluate(() => { const a = document.querySelector('a.source'); const r = a.getBoundingClientRect(); const col = document.querySelector('.intro').getBoundingClientRect(); const h = document.querySelector('h1').getBoundingClientRect(); return { href: a.href, w: r.width, fromColumnRight: Math.abs(col.right - r.right), sameRowAsTitle: r.top < h.bottom && r.bottom > h.top }; });
+    if (src.href === 'https://github.com/gregsadetsky/webbae' && src.w >= 20 && src.fromColumnRight < 2 && src.sameRowAsTitle) console.log('  ok   front page: source link on the title row, at the right edge of the column'); else fail(`front page source link: ${JSON.stringify(src)}`);
     const shown = await page.textContent('#code');
     await page.click('#play');
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Stop', null, { timeout: 15000 }).catch(() => {});
