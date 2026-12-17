@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>miniBAE worklet test</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 3rem auto; max-width: 32rem; padding: 0 1rem; }
+  button { font: inherit; padding: .6rem 1.4rem; }
+  #status { margin-top: 1rem; color: #555; min-height: 1.4em; }
+</style>
+<button id="play">Play</button>
+<div id="status"></div>
+<script type="module">
+  import { BAE } from '/dist/v1/bae.js';
+
+  const status = document.getElementById('status');
+  const button = document.getElementById('play');
+  let player;
+
+  const bytes = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r.arrayBuffer();
+  };
+
+  async function setup() {
+    player = await BAE.create();
+    window.player = player;
+    player.on('position', (ms, length) => { status.textContent = `${(ms / 1000).toFixed(1)} s of ${(length / 1000).toFixed(1)} s`; });
+    player.on('ended', () => { status.textContent = 'Finished'; button.textContent = 'Play'; });
+    await player.loadSong(await bytes('/test/midi/combo.mid'));
+  }
+
+  button.addEventListener('click', async () => {
+    try {
+      if (!player) await setup();
+      if (player.playing) await player.stop(); else await player.play();
+      button.textContent = player.playing ? 'Stop' : 'Play';
+    } catch (e) {
+      status.textContent = 'Error: ' + e.message;
+    }
+  });
+</script>
+</html>

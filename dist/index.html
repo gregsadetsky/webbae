@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webbae</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
+  p { margin: .5rem 0; }
+  pre { background: color-mix(in srgb, currentColor 6%, transparent); padding: 1rem; border-radius: 8px; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+  pre .k { color: #a626a4; } pre .s { color: #2f7d32; } pre .c { color: #8a8a8a; font-style: italic; } pre .n { color: #b5560b; } pre .f { color: #2a5db0; }
+  @media (prefers-color-scheme: dark) { pre .k { color: #c792ea; } pre .s { color: #a5d6a7; } pre .c { color: #7f848e; } pre .n { color: #f0a45d; } pre .f { color: #82aaff; } }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  button { font: inherit; padding: .5rem 1.2rem; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+  .fx { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
+  .fx label { display: flex; align-items: center; gap: .4rem; }
+  .fx input[type=range] { width: 6.5rem; }
+  select { font: inherit; }
+  dl { margin: 0; }
+  dt { margin-top: .6rem; line-height: 1.9; }
+  dt code { display: inline-block; max-width: 100%; margin-right: .5rem; }
+  dd { margin: 0; opacity: .7; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>webbae</h1>
+<p>The Beatnik Audio Engine from early 2000s Nokia phones, in the browser. Plays MIDI files with the Nokia 3510 soundbank.</p>
+
+<p><button id="play">Play (Boston Rain)</button></p>
+<p class="fx">
+  <label>Reverb <select id="reverb">
+    <option value="1">None</option><option value="2">Closet</option><option value="3">Garage</option><option value="4">Acoustic lab</option>
+    <option value="5">Cavern</option><option value="6">Dungeon</option><option value="7">Small reflections</option><option value="8">Early reflections</option>
+    <option value="9">Basement</option><option value="10">Banquet hall</option><option value="11">Catacombs</option>
+  </select></label>
+  <label>Amount <input id="reverb-amount" type="range" min="0" max="127" value="64"></label>
+  <label>Chorus <input id="chorus" type="range" min="0" max="127" value="0"></label>
+  <label>Tempo <input id="tempo" type="range" min="50" max="200" value="100"></label>
+  <label>Transpose <input id="transpose" type="range" min="-12" max="12" value="0"></label>
+</p>
+
+<h2>Example</h2>
+<p>The code running this page. The import address works from any website, so it can be copied as is.</p>
+<pre id="code"></pre>
+
+<h2>API</h2>
+<dl>
+  <dt><code>BAE.create()</code></dt><dd>Start the engine. Call it from a click.</dd>
+  <dt><code>loadSong(bytes)</code></dt><dd>A MIDI or RMF file as an ArrayBuffer.</dd>
+  <dt><code>play()</code> <code>pause()</code> <code>resume()</code> <code>stop()</code> <code>seek(ms)</code></dt>
+  <dt><code>setTempo(x)</code> <code>setTranspose(n)</code></dt>
+  <dt><code>muteChannel(ch, on)</code> <code>soloChannel(ch, on)</code></dt><dd>Channels 0 to 15.</dd>
+  <dt><code>controlChange(ch, controller, value)</code></dt><dd>7 volume, 10 pan, 91 reverb, 93 chorus.</dd>
+  <dt><code>noteOn(ch, note, velocity)</code> <code>noteOff(ch, note)</code> <code>programChange(ch, program)</code></dt><dd>Play it live.</dd>
+  <dt><code>setMixLevel(n)</code> <code>setReverb(type)</code> <code>setMaxVoices(n)</code></dt>
+  <dt><code>loadBank(bytes)</code> <code>inspectInstrument(program, note)</code></dt>
+  <dt><code>on('position' | 'levels' | 'ended' | 'error', fn)</code></dt>
+</dl>
+<p>Everything returns a promise. Types and details: <a href="v1/bae.d.ts">bae.d.ts</a>. A full player built on it: <a href="player.html">player</a>.</p>
+
+<h2>Credits</h2>
+<p>The sound engine is <a href="https://github.com/heyigor/miniBAE">miniBAE</a>, the Beatnik Audio Engine, copyright Beatnik, Inc and released under the BSD license. It is compiled to WebAssembly here without changes. The soundbank is the one Beatnik made for the Nokia 3510. The demo songs are from the same repository, credited there to Hruska Audio Productions (Jennifer Hruska).</p>
+<p>Source: <a href="https://github.com/gregsadetsky/webbae">github.com/gregsadetsky/webbae</a></p>
+
+<script type="module" id="example">
+import { BAE } from './v1/bae.single.js';
+
+const $ = (id) => document.getElementById(id);
+let player;
+
+$('play').onclick = async () => {
+  if (!player) {
+    player = await BAE.create();
+    const song = await fetch('songs/boston-rain.mid');
+    await player.loadSong(await song.arrayBuffer());
+    player.on('ended', () => {
+      $('play').textContent = 'Play (Boston Rain)';
+    });
+    await effects();
+  }
+  if (player.playing) await player.stop(); else await player.play();
+  $('play').textContent = player.playing ? 'Stop' : 'Play (Boston Rain)';
+};
+
+// reverb type 1 is none, 2 to 11 are rooms.
+// the two amounts are midi controllers, set per channel.
+async function effects() {
+  if (!player) return;
+  const reverb = Number($('reverb-amount').value);
+  const chorus = Number($('chorus').value);
+  await player.setReverb(Number($('reverb').value));
+  await player.setTempo($('tempo').value / 100);
+  await player.setTranspose(Number($('transpose').value));
+  for (let channel = 0; channel < 16; channel++) {
+    await player.controlChange(channel, 91, reverb);
+    await player.controlChange(channel, 93, chorus);
+  }
+}
+const controls = ['reverb', 'reverb-amount', 'chorus', 'tempo', 'transpose'];
+for (const id of controls) $(id).oninput = effects;
+</script>
+<script type="module">
+  // show the example exactly as it runs, with the import address written out in full, and coloured
+  const source = document.querySelector('#example').textContent.trim()
+    .replace("'./v1/bae.single.js'", `'${new URL('v1/bae.single.js', location.href).href}'`);
+  const escape = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const token = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(import|from|const|let|async|await|function|if|else|for|of|return|new)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_$][\w$]*)(?=\()/g;
+  let html = '', last = 0;
+  for (const m of source.matchAll(token)) {
+    const kind = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'n' : 'f';
+    html += escape(source.slice(last, m.index)) + `<span class="${kind}">${escape(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  document.querySelector('#code').innerHTML = html + escape(source.slice(last));
+</script>
+</body>
+</html>

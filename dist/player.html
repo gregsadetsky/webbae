@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webbae player</title>
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1><a href="./">webbae</a></h1>
+    <div class="bank">
+      <span id="bank-name">Nokia 3510</span>
+      <button id="bank-open" class="quiet">Change bank (.hsb)</button>
+      <button id="bank-reset" class="quiet" hidden>Use Nokia 3510</button>
+    </div>
+  </header>
+
+  <section class="song">
+    <select id="song-select" aria-label="Song"></select>
+    <button id="song-open">Open file (.mid, .rmf)</button>
+  </section>
+
+  <section class="transport">
+    <button id="play">Play</button>
+    <button id="stop">Stop</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position" disabled>
+    <output id="time">0:00 / 0:00</output>
+  </section>
+
+  <section class="knobs">
+    <label>Tempo <input id="tempo" type="range" min="50" max="200" value="100" step="1"> <output id="tempo-value">100%</output></label>
+    <label>Transpose <input id="transpose" type="range" min="-12" max="12" value="0" step="1"> <output id="transpose-value">0</output></label>
+  </section>
+
+  <section id="channels" class="channels" aria-label="Channels"></section>
+
+  <section class="live">
+    <div class="live-head">
+      <select id="program" aria-label="Instrument"></select>
+      <button id="octave-down" aria-label="Octave down">Oct -</button>
+      <button id="octave-up" aria-label="Octave up">Oct +</button>
+    </div>
+    <div id="keyboard" class="keyboard" aria-label="Keyboard"></div>
+  </section>
+
+  <section class="inspector">
+    <canvas id="wave" width="640" height="130" aria-label="Sample waveform"></canvas>
+    <canvas id="envelope" width="640" height="110" aria-label="Volume envelope"></canvas>
+  </section>
+
+  <p id="status" role="status"></p>
+</main>
+
+<div id="drop" hidden>Drop a song or a bank</div>
+<input id="song-file" type="file" accept=".mid,.midi,.kar,.rmf" hidden>
+<input id="bank-file" type="file" accept=".hsb,.gm" hidden>
+<script type="module" src="player.js"></script>
+<script type="module" src="keyboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>offline render test page</title>
+<script type="module">
+  import { BAE } from '/dist/v1/bae.js';
+  // renders a song through the public api in an OfflineAudioContext and returns 16 bit pcm,
+  // so the test can compare it with the native reference file.
+  window.renderOffline = async ({ song, rate, frames, voices, noBank }) => {
+    const get = async (url) => (await fetch(url)).arrayBuffer();
+    const context = new OfflineAudioContext(2, frames, rate);
+    // noBank: create without the default bank, to prove the bank is what makes sound
+    const player = await BAE.create({ context, maxVoices: voices, ...(noBank ? { bankUrl: null } : {}) });
+    let length = 0, loadError = null;
+    try { length = await player.loadSong(await get(`/test/midi/${song}.mid`)); await player.play(); } catch (e) { loadError = e.message; }
+    const buffer = await context.startRendering();
+    const l = buffer.getChannelData(0), r = buffer.getChannelData(1);
+    const pcm = new Int16Array(l.length * 2);
+    let inexact = 0;
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i] * 32768, b = r[i] * 32768;
+      if (a !== Math.round(a) || b !== Math.round(b)) inexact++;
+      pcm[i * 2] = Math.round(a); pcm[i * 2 + 1] = Math.round(b);
+    }
+    let bin = '';
+    const u8 = new Uint8Array(pcm.buffer);
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return { pcmBase64: btoa(bin), frames: l.length, inexact, length, loadError };
+  };
+  window.pageReady = true;
+</script>
