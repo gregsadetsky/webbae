@@ -10,6 +10,7 @@
   h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
   h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
   p { margin: .5rem 0; }
+  .intro { margin-bottom: 1.5rem; }
   pre { background: color-mix(in srgb, currentColor 6%, transparent); padding: 1rem; border-radius: 8px; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
   pre .k { color: #a626a4; } pre .s { color: #2f7d32; } pre .c { color: #8a8a8a; font-style: italic; } pre .n { color: #b5560b; } pre .f { color: #2a5db0; }
   @media (prefers-color-scheme: dark) { pre .k { color: #c792ea; } pre .s { color: #a5d6a7; } pre .c { color: #7f848e; } pre .n { color: #f0a45d; } pre .f { color: #82aaff; } }
@@ -27,7 +28,7 @@
 </head>
 <body>
 <h1>webbae</h1>
-<p>The Beatnik Audio Engine from early 2000s Nokia phones, in the browser. Plays MIDI files with the Nokia 3510 soundbank.</p>
+<p class="intro">The Beatnik Audio Engine from early 2000s Nokia phones, in the browser. Plays MIDI files with the Nokia 3510 soundbank.</p>
 
 <p><button id="play">Play (Boston Rain)</button></p>
 <p class="fx">
@@ -42,7 +43,7 @@
   <label>Transpose <input id="transpose" type="range" min="-12" max="12" value="0"></label>
 </p>
 
-<h2>Example</h2>
+<h2>Example code running this page</h2>
 <pre id="code"></pre>
 
 <h2>API</h2>
@@ -61,7 +62,7 @@
 <p>Everything returns a promise. Types and details: <a href="v1/bae.d.ts">bae.d.ts</a>. A full player built on it: <a href="player.html">player</a>.</p>
 
 <h2>Credits</h2>
-<p>The sound engine is <a href="https://github.com/heyigor/miniBAE">miniBAE</a>, the Beatnik Audio Engine, copyright Beatnik, Inc and released under the BSD license. It is compiled to WebAssembly here without changes. The soundbank is the one Beatnik made for the Nokia 3510. The demo songs are from the same repository, credited there to Hruska Audio Productions (Jennifer Hruska).</p>
+<p>The sound engine is <a href="https://github.com/heyigor/miniBAE">miniBAE</a>, the Beatnik Audio Engine, copyright Beatnik, Inc and released under the BSD license. It is compiled to WebAssembly here without changes. The soundbank is the one Beatnik made for the Nokia 3510. The demo songs are from <a href="https://github.com/heyigor/miniBAE/tree/0a839334d98eec871b28a1baa254f19b412a3567/minibae/banks/BankDevelopment/HruskaNokiaSoundsetRev1">the same repository</a>, credited there to Hruska Audio Productions (Jennifer Hruska).</p>
 <p>Source: <a href="https://github.com/gregsadetsky/webbae">github.com/gregsadetsky/webbae</a></p>
 
 <script type="module" id="example">

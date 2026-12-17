@@ -15,15 +15,15 @@ const local = process.env.SITE_URL ? null : await startServer(0, join(root, 'dis
 const site = local || { url: process.env.SITE_URL.replace(/\/$/, ''), server: { close() {} } };
 const otherDir = mkdtempSync(join(tmpdir(), 'bae-other-'));
 writeFileSync(join(otherDir, 'index.html'), '<!doctype html><meta charset="utf-8"><title>another site</title>');
-writeFileSync(join(otherDir, 'combo.mid'), readFileSync(join(root, 'test/midi/combo.mid'))); // the test song is not part of the site
+const songBase64 = readFileSync(join(root, 'test/midi/combo.mid')).toString('base64');
 const other = await startServer(0, otherDir);
 
 // runs in the page: import the library from a url, render combo.mid offline, return pcm
-const renderWith = async ({ moduleUrl, songUrl, frames }) => {
+const renderWith = async ({ moduleUrl, songBase64, frames }) => {
   const { BAE } = await import(moduleUrl);
   const context = new OfflineAudioContext(2, frames, 44100);
   const player = await BAE.create({ context, maxVoices: 64 });
-  await player.loadSong(await (await fetch(songUrl)).arrayBuffer());
+  await player.loadSong(Uint8Array.from(atob(songBase64), (c) => c.charCodeAt(0))); // passed in: the test song is not part of the site
   await player.play();
   const buffer = await context.startRendering();
   const l = buffer.getChannelData(0), r = buffer.getChannelData(1);
@@ -53,7 +53,7 @@ for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['chro
     for (const [label, pageUrl, moduleUrl] of cases) {
       try {
         await page.goto(pageUrl);
-        const b64 = await page.evaluate(renderWith, { moduleUrl, songUrl: other.url + '/combo.mid', frames: ref.length / 2 });
+        const b64 = await page.evaluate(renderWith, { moduleUrl, songBase64, frames: ref.length / 2 });
         const buf = Buffer.from(b64, 'base64'); const pcm = new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length));
         let diff = 0, nonzero = 0; for (let i = 0; i < ref.length; i++) { if (pcm[i] !== ref[i]) diff++; if (pcm[i]) nonzero++; }
         if (!nonzero) fail(`${label}: silent`); else if (diff) fail(`${label}: ${diff} samples differ from native`); else console.log(`  ok   ${label}: identical to native`);
