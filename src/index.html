@@ -127,6 +127,9 @@ const controls = ['reverb', 'reverb-amount', 'chorus', 'tempo', 'transpose'];
 for (const id of controls) $(id).oninput = effects;
 </script>
 <script type="module">
+// chrome runs an audio worklet at about half speed after it restores a page from its back/forward
+// cache (seen with a ten line worklet too), which sounds broken. a restored page starts fresh instead.
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   // show the example exactly as it runs, with the import address written out in full, and coloured
   const source = document.querySelector('#example').textContent.trim()
     .replace("'./v1/bae.single.js'", `'${new URL('v1/bae.single.js', location.href).href}'`);

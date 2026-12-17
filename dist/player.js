@@ -86,6 +86,11 @@ const wake = () => { if (audioContext && audioContext.state === 'suspended') aud
 addEventListener('pointerdown', wake, true);
 addEventListener('keydown', wake, true);
 
+// chrome runs an audio worklet at about half speed after it restores a page from its back/forward
+// cache (seen with a ten line worklet too), which sounds broken. a restored page starts fresh instead.
+addEventListener('pagehide', () => { if (audioContext) audioContext.close().catch(() => {}); });
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+
 async function ensurePlayer() {
   if (player) return player;
   if (!creating) {

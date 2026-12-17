@@ -112,7 +112,7 @@ export declare class BaePlayer {
   /** Returns a function that removes the listener. */
   on<K extends keyof BaeEvents>(event: K, listener: BaeEvents[K]): () => void;
 
-  /** Disconnects, and closes the AudioContext if this player created it. */
+  /** Disconnects, and closes the AudioContext if this player created it. Such a player also closes by itself when the page is left (pagehide). */
   close(): Promise<void>;
 }
 

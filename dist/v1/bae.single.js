@@ -44,6 +44,10 @@ export class BaePlayer {
         numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, maxVoices: o.maxVoices },
       });
       const player = new BaePlayer(context, node, ownsContext);
+      // chrome runs an audio worklet at about half speed after it restores a page from its back/forward
+      // cache, so audio is shut down when the page is left. a page restored that way needs a new player
+      // (or a reload: see pageshow and its persisted flag). a context passed in is the caller's to close.
+      if (ownsContext) globalThis.addEventListener?.('pagehide', () => { player.close().catch(() => {}); }, { once: true });
       await new Promise((resolve, reject) => {
         player._ready = (m) => (m.error ? reject(new Error(m.error)) : resolve());
         node.onprocessorerror = () => reject(new Error('the audio worklet processor failed to start'));

@@ -4,7 +4,7 @@
   "scripts": {
     "build": "bash build.sh",
     "start": "node server.js",
-    "test": "node test/shim.mjs && node test/native-check.mjs && node test/browser.mjs && node test/dist.mjs"
+    "test": "node test/shim.mjs && node test/native-check.mjs && node test/browser.mjs && node test/dist.mjs && node test/restore.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
