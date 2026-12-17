@@ -81,7 +81,15 @@ for (const name of process.argv.slice(2).length ? process.argv.slice(2) : ['chro
     if (!fxErrors && (await page.textContent('#play')) === 'Stop') console.log('  ok   front page: effect controls accepted while playing'); else fail(`front page effects: ${errors.join(' | ')}`);
     await page.click('#play');
     await page.waitForTimeout(300);
-    if ((await page.textContent('#play')) !== 'Play (Boston Rain)') fail(`front page: button after stop says "${await page.textContent('#play')}"`);
+    if ((await page.textContent('#play')) !== 'Play') fail(`front page: button after stop says "${await page.textContent('#play')}"`);
+    // the song menu: three songs, and choosing another while playing keeps playing
+    await page.click('#play');
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Stop', null, { timeout: 8000 }).catch(() => {});
+    await page.selectOption('#song', 'songs/uncle-james-funk.mid');
+    await page.waitForTimeout(900);
+    const menu = { options: await page.locator('#song option').count(), button: await page.textContent('#play'), errors: errors.length };
+    if (menu.options === 3 && menu.button === 'Stop' && !menu.errors) console.log('  ok   front page: song menu switches songs while playing'); else fail(`front page song menu: ${JSON.stringify(menu)} ${errors.join(' | ')}`);
+    await page.click('#play');
 
     await page.goto(site.url + '/player.html');
     await page.click('#play');

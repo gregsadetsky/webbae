@@ -73,6 +73,22 @@ keyboard.addEventListener('pointerdown', (e) => { e.preventDefault(); keyboard.s
 keyboard.addEventListener('pointermove', (e) => { if (!held.has(e.pointerId)) return; const n = noteAt(e); if (!Number.isNaN(n)) press(e.pointerId, n); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) keyboard.addEventListener(type, (e) => release(e.pointerId));
 
+// computer keyboard: the home row plays white keys from the c in the middle of the shown range,
+// the row above plays the black keys. z and x move down and up an octave.
+const KEYS = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16 };
+const typing = (el) => el && (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type !== 'range'));
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { $('octave-down').click(); return; }
+  if (k === 'x') { $('octave-up').click(); return; }
+  if (!(k in KEYS)) return;
+  e.preventDefault();
+  press('key-' + k, base + 12 + KEYS[k]);
+});
+addEventListener('keyup', (e) => release('key-' + e.key.toLowerCase()));
+addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
+
 program.addEventListener('change', async () => {
   if (window.player) {
     await window.player.allNotesOff().catch(() => {});
@@ -83,8 +99,9 @@ program.addEventListener('change', async () => {
 // the program picked before the engine existed
 window.minibae.onPlayer((p) => { if (!isPercussion() && program.value !== '0') p.programChange(LIVE_CHANNEL, Number(program.value)).catch(() => {}); });
 
-$('octave-down').addEventListener('click', () => { if (base >= 12) { base -= 12; buildKeyboard(); } });
-$('octave-up').addEventListener('click', () => { if (base + 36 <= 108) { base += 12; buildKeyboard(); } });
+const shift = (by) => { for (const id of [...held.keys()]) release(id); base += by; buildKeyboard(); };
+$('octave-down').addEventListener('click', () => { if (base >= 12) shift(-12); });
+$('octave-up').addEventListener('click', () => { if (base + 36 <= 108) shift(12); });
 
 // ---- inspector ----
 function colors() {

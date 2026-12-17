@@ -121,7 +121,22 @@ for (const name of browsers) {
       const expect = (name, ok, detail = '') => ui.push([name, ok, detail]);
       const text = (sel) => page.textContent(sel);
       const secs = async () => { const m = /^(\d+):(\d+) \/ (\d+):(\d+)$/.exec(await text('#time')); return m ? [Number(m[1]) * 60 + Number(m[2]), Number(m[3]) * 60 + Number(m[4])] : [-1, -1]; };
-      expect('page shows the default bank and three songs', (await text('#bank-name')) === 'Nokia 3510' && (await page.locator('#song-select option').count()) === 3);
+      // the engine gets ready with no click at all, so the first key press does not wait for loading
+      await page.waitForFunction(() => window.player && window.lastInspect !== undefined, null, { timeout: 8000 }).catch(() => {});
+      const pre = await page.evaluate(() => ({ ready: Boolean(window.player), state: window.player && window.player.context.state }));
+      expect('engine is ready before any click', pre.ready, JSON.stringify(pre));
+      {
+        const key = await page.locator('#keyboard [data-note="64"]').boundingBox();
+        await page.evaluate(() => { window.firstNote = null; const p = window.player; p.on('levels', (l, v) => { if (v > 0 && !window.firstNote) window.firstNote = performance.now(); }); });
+        const t0 = await page.evaluate(() => performance.now());
+        await page.mouse.move(key.x + key.width / 2, key.y + key.height - 10); await page.mouse.down();
+        await page.waitForFunction(() => window.firstNote, null, { timeout: 5000 }).catch(() => {});
+        const t1 = await page.evaluate(() => window.firstNote); await page.mouse.up();
+        // levels are reported about 20 times a second, so this is an upper bound on the delay
+        expect('first key press sounds without a loading wait', t1 && t1 - t0 < 400, `voices seen ${t1 ? Math.round(t1 - t0) : 'never'} ms after the press, context ${await page.evaluate(() => window.player.context.state)}`);
+        await page.waitForTimeout(300);
+      }
+      expect('page shows the default bank and three song', (await text('#bank-name')) === 'Nokia 3510' && (await page.locator('#song-select option').count()) === 3);
       await page.click('#play');
       await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(2500);
@@ -165,6 +180,17 @@ for (const name of browsers) {
       await page.click('#bank-reset');
       await page.waitForFunction(() => document.getElementById('bank-name').textContent === 'Nokia 3510', null, { timeout: 8000 }).catch(() => {});
       expect('reset returns to the Nokia bank', (await text('#bank-name')) === 'Nokia 3510' && (await page.isHidden('#bank-reset')), `bank "${await text('#bank-name')}", status "${await text('#status')}"`);
+      // computer keyboard: a plays the c in the middle of the shown range, w the black key above it
+      await page.evaluate(() => document.activeElement && document.activeElement.blur()); // focus off the controls
+      await page.keyboard.down('a'); await page.waitForTimeout(250);
+      const aDown = await page.evaluate(() => [...document.querySelectorAll('#keyboard .down')].map((k) => k.dataset.note));
+      await page.keyboard.up('a'); await page.keyboard.down('w'); await page.waitForTimeout(200);
+      const wDown = await page.evaluate(() => [...document.querySelectorAll('#keyboard .down')].map((k) => k.dataset.note));
+      await page.keyboard.up('w'); await page.waitForTimeout(150);
+      const noneDown = await page.evaluate(() => document.querySelectorAll('#keyboard .down').length);
+      expect('computer keys play the piano', aDown.join() === '60' && wDown.join() === '61' && noneDown === 0, `a -> ${aDown}, w -> ${wDown}, still down after release ${noneDown}`);
+      await page.keyboard.press('x'); const up = await page.locator('#keyboard .white').first().getAttribute('data-note'); await page.keyboard.press('z');
+      expect('z and x change the octave', up === '60' && (await page.locator('#keyboard .white').first().getAttribute('data-note')) === '48', `after x the first key is ${up}`);
       // keyboard and inspector
       await page.selectOption('#program', '80');
       const box = await page.locator('#keyboard [data-note="69"]').boundingBox();

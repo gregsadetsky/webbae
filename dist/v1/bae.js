@@ -121,7 +121,12 @@ export class BaePlayer {
   setMixLevel(level) { return this._send('setMixLevel', { level }); }
   setReverb(type) { return this._send('setReverb', { type }); }
 
-  noteOn(channel, note, velocity = 100) { return this._send('noteOn', { channel, note, velocity }); }
+  noteOn(channel, note, velocity = 100) {
+    // a context created before any click is suspended; a note from a click or key press may start it
+    const offline = typeof OfflineAudioContext !== 'undefined' && this.context instanceof OfflineAudioContext;
+    if (!offline && this.context.state === 'suspended') this.context.resume().catch(() => {});
+    return this._send('noteOn', { channel, note, velocity });
+  }
   noteOff(channel, note) { return this._send('noteOff', { channel, note }); }
   programChange(channel, program) { return this._send('programChange', { channel, program }); }
   allNotesOff() { return this._send('allNotesOff'); }

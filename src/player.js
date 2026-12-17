@@ -17,7 +17,7 @@ const SONGS = [
   ['Uncle James Funk', 'songs/uncle-james-funk.mid'],
 ];
 
-let player = null;      // created on the first user gesture (browsers require one for audio)
+let player = null;      // created when the page loads (see ensurePlayer)
 let creating = null;
 let pendingSong = null; // { name, data } chosen but not yet loaded into the engine
 let loadedSong = null;  // name of the song the engine holds
@@ -78,11 +78,20 @@ window.minibae = {
   fail: (e) => fail(e),
 };
 
+// the engine is prepared as soon as the page loads, so the first key press or play has nothing to
+// wait for. browsers only let audio start after a click, tap or key press: until then the context
+// sits suspended, and any such gesture wakes it.
+let audioContext = null;
+const wake = () => { if (audioContext && audioContext.state === 'suspended') audioContext.resume().catch(() => {}); };
+addEventListener('pointerdown', wake, true);
+addEventListener('keydown', wake, true);
+
 async function ensurePlayer() {
   if (player) return player;
   if (!creating) {
     creating = (async () => {
-      const p = await BAE.create();
+      audioContext = new AudioContext({ sampleRate: 44100 });
+      const p = await BAE.create({ context: audioContext });
       p.on('position', (ms, length) => showTime(ms, length));
       p.on('levels', (levels) => levels.forEach((v, ch) => { lamps[ch].style.opacity = v ? '1' : '0'; }));
       p.on('ended', () => { paused = false; showTransport(); showTime(0, p.length); });
@@ -95,6 +104,7 @@ async function ensurePlayer() {
       playerListeners.forEach((fn) => fn(p));
       return p;
     })();
+    creating.catch(() => { creating = null; }); // let the next gesture try again
   }
   return creating;
 }
@@ -268,3 +278,6 @@ el.play.addEventListener('click', () => setTimeout(firstTempo, 0), { once: true 
 
 // show a remembered bank name before the engine starts
 store.get('bank').then((saved) => { if (saved && saved.name) setBankName(saved.name, true); });
+
+// prepare the engine now; errors here are not shown, the first gesture retries and reports
+ensurePlayer().catch(() => {});

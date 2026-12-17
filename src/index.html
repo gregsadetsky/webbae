@@ -23,6 +23,8 @@
   .fx label { display: flex; align-items: center; gap: .4rem; }
   .fx input[type=range] { width: 6.5rem; }
   select { font: inherit; }
+  .play { display: flex; gap: .6rem; align-items: center; }
+  .play select { padding: .5rem; border-radius: 8px; }
   dl { margin: 0; }
   dt { margin-top: .6rem; line-height: 1.9; }
   dt code { display: inline-block; max-width: 100%; margin-right: .5rem; }
@@ -36,7 +38,14 @@
 </header>
 <p class="intro">The Beatnik Audio Engine from early 2000s Nokia phones, in the browser. Plays MIDI files with the Nokia 3510 soundbank. Engine and soundbank: 187 kB all in all.</p>
 
-<p><button id="play">Play (Boston Rain)</button></p>
+<p class="play">
+  <select id="song" aria-label="Song">
+    <option value="songs/boston-rain.mid">Boston Rain</option>
+    <option value="songs/pedros-turn.mid">Pedro's Turn</option>
+    <option value="songs/uncle-james-funk.mid">Uncle James Funk</option>
+  </select>
+  <button id="play">Play</button>
+</p>
 <p class="fx">
   <label>Reverb <select id="reverb">
     <option value="1">None</option><option value="2">Closet</option><option value="3">Garage</option><option value="4">Acoustic lab</option>
@@ -80,15 +89,24 @@ let player;
 $('play').onclick = async () => {
   if (!player) {
     player = await BAE.create();
-    const song = await fetch('songs/boston-rain.mid');
-    await player.loadSong(await song.arrayBuffer());
-    player.on('ended', () => {
-      $('play').textContent = 'Play (Boston Rain)';
-    });
-    await effects();
+    player.on('ended', () => { $('play').textContent = 'Play'; });
+    await load();
   }
   if (player.playing) await player.stop(); else await player.play();
-  $('play').textContent = player.playing ? 'Stop' : 'Play (Boston Rain)';
+  $('play').textContent = player.playing ? 'Stop' : 'Play';
+};
+
+async function load() {
+  const song = await fetch($('song').value);
+  await player.loadSong(await song.arrayBuffer());
+  await effects();
+}
+
+$('song').onchange = async () => {
+  if (!player) return;
+  const wasPlaying = player.playing;
+  await load();
+  if (wasPlaying) await player.play();
 };
 
 // reverb type 1 is none, 2 to 11 are rooms.
